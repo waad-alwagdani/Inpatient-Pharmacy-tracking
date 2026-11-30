@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pharmacy Tracker by WaadAlwagdani</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+  :root{--ink:#1c1c1c;--muted:#6b6862;--line:#e7e4de;--bg:#f6f5f2;--red:#a3231b;--green:#276b3e}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:linear-gradient(135deg,#fbfaf8,#f6f5f2 55%,#f1efeb);font-family:"IBM Plex Sans Arabic","IBM Plex Sans",Arial,sans-serif;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px}
+  .card{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 22px;box-shadow:0 6px 24px rgba(0,0,0,.05)}
+  .brand{text-align:center;margin-bottom:18px}.brand b{display:block;font-size:20px;font-family:"IBM Plex Sans",sans-serif}.brand small{color:var(--muted);font-size:12.5px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;background:#f1efeb;border-radius:10px;padding:4px;margin-bottom:18px}
+  .tabs button{border:0;background:transparent;border-radius:8px;height:36px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+  .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  label{display:block;font-size:13px;font-weight:600;margin:0 0 12px}
+  label i{color:var(--red);font-style:normal}
+  input{display:block;width:100%;height:44px;margin-top:6px;border:1px solid #d6d3cd;border-radius:10px;padding:0 12px;font:inherit;font-size:15px;background:#fff}
+  input:focus{outline:none;border-color:var(--ink)}
+  .ltr{direction:ltr;text-align:left}
+  .hint{font-size:12px;color:var(--muted);margin:-6px 0 12px}
+  button.go{width:100%;height:46px;border:0;border-radius:10px;background:var(--ink);color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer;margin-top:4px}
+  button.go:disabled{opacity:.5;cursor:default}
+  .msg{border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:600;margin-bottom:12px}
+  .msg.err{background:#fbeceb;color:var(--red)}.msg.ok{background:#e9f4ec;color:var(--green)}
+  .who{text-align:center}.who b{display:block;font-size:17px;margin-bottom:4px}.who span{color:var(--muted);font-size:13px}
+  .foot{margin-top:18px;font-size:12px;color:var(--muted)}.foot a{color:var(--ink);font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand"><b>Pharmacy Tracker</b><small>by WaadAlwagdani</small></div>
+  <div id="app"></div>
+</div>
+<div class="foot">Pharmacy Tracker by <a href="https://www.linkedin.com/in/waad-alwagdani" target="_blank" rel="noopener">WaadAlwagdani</a></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="sb.js"></script>
+<script>
+(function(){
+  var app=document.getElementById('app'), TAB='in';
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function msg(t,ok){var m=document.getElementById('msg');m.className='msg '+(ok?'ok':'err');m.textContent=t;m.hidden=false;}
+  var ROLE={OWNER:'المالك',PHARMACY_SUPERVISOR:'مشرف الصيدلية',DEPT_SUPERVISOR:'مشرف قسم',PHARMACIST:'صيدلي',NURSE:'تمريض',QUALITY:'الجودة'};
+
+  function form(){
+    app.innerHTML='<div class="tabs"><button type="button" data-t="in" class="'+(TAB==='in'?'on':'')+'">تسجيل الدخول</button><button type="button" data-t="up" class="'+(TAB==='up'?'on':'')+'">إنشاء حساب</button></div>'+
+      '<div class="msg" id="msg" hidden></div>'+
+      (TAB==='in'?
+        '<label>اسم المستخدم <i>*</i><input id="u" class="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'+
+        '<label>كلمة المرور <i>*</i><input id="p" type="password" class="ltr" autocomplete="current-password"></label>'+
+        '<button class="go" id="go" type="button">تسجيل الدخول</button>'
+      :
+        '<label>الرقم الوظيفي <i>*</i><input id="e" class="ltr" inputmode="numeric" autocomplete="off"></label>'+
+        '<label>الاسم الكامل <i>*</i><input id="n" autocomplete="name"></label>'+
+        '<label>اسم المستخدم <i>*</i><input id="u" class="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'+
+        '<div class="hint">أحرف إنجليزية صغيرة وأرقام، من ٣ إلى ٣٠ حرفاً</div>'+
+        '<label>كلمة المرور <i>*</i><input id="p" type="password" class="ltr" autocomplete="new-password"></label>'+
+        '<div class="hint">١٠ أحرف على الأقل</div>'+
+        '<button class="go" id="go" type="button">إنشاء الحساب</button>');
+    app.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){TAB=b.dataset.t;form();};});
+    app.querySelectorAll('input').forEach(function(i){i.onkeydown=function(ev){if(ev.key==='Enter')document.getElementById('go').click();};});
+    document.getElementById('go').onclick=TAB==='in'?signIn:signUp;
+  }
+
+  function signIn(){
+    var u=document.getElementById('u').value, p=document.getElementById('p').value, b=this;
+    if(!u.trim()||!p) return msg('اسم المستخدم وكلمة المرور مطلوبان');
+    b.disabled=true; b.textContent='جاري الدخول…';
+    PT.signIn(u,p).then(function(){return PT.profile();}).then(show).catch(function(e){b.disabled=false;b.textContent='تسجيل الدخول';msg(PT.errText(e));});
+  }
+  function signUp(){
+    var e=document.getElementById('e').value.trim(), n=document.getElementById('n').value.trim(), u=document.getElementById('u').value, p=document.getElementById('p').value, b=this;
+    if(!e||!n||!u.trim()||!p) return msg('جميع الحقول مطلوبة');
+    if(n.split(/\s+/).length<2) return msg('يُكتب الاسم الكامل (الاسم الأول واسم العائلة)');
+    if(!PT.validUsername(u)) return msg('اسم المستخدم: أحرف إنجليزية صغيرة وأرقام، من ٣ إلى ٣٠ حرفاً');
+    if(p.length<10) return msg('كلمة المرور ١٠ أحرف على الأقل');
+    b.disabled=true; b.textContent='جاري الإنشاء…';
+    PT.signUp(e,n,u,p).then(function(){TAB='in';form();msg('تم إنشاء الحساب، وهو بانتظار اعتماد المالك',true);})
+      .catch(function(x){b.disabled=false;b.textContent='إنشاء الحساب';msg(PT.errText(x));});
+  }
+
+  function show(p){
+    if(!p){ form(); return; }
+    if(p.status!=='active'){
+      PT.signOut();
+      form(); msg(p.status==='pending'?'الحساب بانتظار اعتماد المالك':'الحساب موقوف، يُرجى التواصل مع المالك');
+      return;
+    }
+    app.innerHTML='<div class="who"><b>'+esc(p.full_name)+'</b><span>'+esc(ROLE[p.sys_role]||p.sys_role)+' · '+esc(p.username)+'</span></div>'+
+      '<div class="msg ok" style="margin-top:16px;text-align:center">تم تسجيل الدخول</div>'+
+      '<button class="go" id="out" type="button" style="background:#fff;color:var(--ink);border:1px solid var(--line)">تسجيل الخروج</button>';
+    document.getElementById('out').onclick=function(){PT.signOut().then(function(){TAB='in';form();});};
+  }
+
+  app.innerHTML='<div style="text-align:center;color:var(--muted)">جاري التحميل…</div>';
+  PT.profile().then(show).catch(function(){form();});
+})();
+</script>
+</body>
+</html>
