@@ -7,10 +7,11 @@
 const MER = {
   TAB: 'Medication Error Reports', STAFF_TAB: 'Staff_Directory', FORM_TAB: 'Formulary',
   HEAD: ['Ref', 'Timestamp', 'Incident Date', 'Location / Unit', 'Reporter Serial', 'Reporter Name', 'Reporter Specialty', 'Patient MRN', 'Age Group',
-    'Process Stage', 'Involved Discipline (auto)', 'Medication', 'Route (auto)', 'Error Category', 'Specific Error Type', 'Action Taken', 'Other Action', 'Patient Gender', 'Pregnant', 'Notes'],
+    'Process Stage', 'Involved Discipline (auto)', 'Medication', 'Route (auto)', 'Error Category', 'Specific Error Type', 'Action Taken', 'Other Action', 'Patient Gender', 'Pregnant', 'Notes', 'Detected By'],
   UNITS: ['Outpatient Pharmacy', 'Inpatient Pharmacy', 'ER', 'ICU', 'CCU', 'NICU', 'Burn Unit', 'MMW', 'FMW', 'MSW', 'FSW', 'IV Room', 'Clinical Pharmacy'],
   AGES: ['Neonate <28d', 'Pediatric 1m–12y', 'Adolescent 13–17y', 'Adult 18–64y', 'Geriatric ≥65y'],
   STAGES: { 'Ordering / Prescribing': 'Medical (Physician)', 'Transcribing / Verifying': 'Pharmacy / Nursing', 'Dispensing / Delivering': 'Pharmacy', 'Administering': 'Nursing', 'Monitoring / Reporting': 'Multidisciplinary' },
+  DETECTORS: ['Physician', 'Pharmacist', 'Assistant Pharmacist', 'Nurse', 'Patient / Caregiver', 'Technologist / Radiologist', 'Other'],
   SPECIALTIES: ['Physician', 'Nurse', 'Pharmacist', 'Pharmacy technician', 'Other'],
   ERRORS: {"Ordering / Prescribing": [["Improper Drug Selection", "اختيار دواء غير مناسب للحالة"], ["Wrong Dose: Overdose / Underdose", "جرعة زائدة أو ناقصة"], ["Contraindicated / Allergy", "وصف دواء يسبب حساسية للمريض"], ["Drug-Drug Interaction", "وجود تعارض دوائي خطير"], ["Duplicate Therapy", "تكرار علاج من نفس الفئة الدوائية"], ["Illegible / Unapproved Abbreviation", "استخدام اختصارات غير معتمدة أو خط غير واضح"], ["Other", "أخرى"]], "Transcribing / Verifying": [["Wrong Drug/Strength Entry", "خطأ في إدخال اسم الدواء أو تركيزه في النظام"], ["Wrong Dose/Frequency Entry", "خطأ في إدخال الجرعة أو عدد مرات الإعطاء"], ["Duplicate Order Entry", "تكرار إدخال الوصفة مرتين"], ["Overriding System Alerts", "تجاهل تنبيهات النظام حول الحساسية أو التعارضات"], ["Misinterpretation of Verbal Order", "سوء فهم الأوامر الشفهية أو الهاتفية"], ["Other", "أخرى"]], "Dispensing / Delivering": [["LASA Error", "الخلط بين أدوية متشابهة في الشكل أو الاسم"], ["Compounding / Dilution Error", "خطأ في تحضير أو تخفيف المحاليل والجرعات"], ["Labeling Error", "خطأ في الملصق التعريفي أو تبديل أدوية المرضى"], ["Expired / Improper Storage", "صرف دواء منتهي الصلاحية أو محفوظ بطريقة خاطئة"], ["Wrong Quantity Dispensed", "صرف كمية زائدة أو ناقصة"], ["Delayed Delivery", "تأخير في توصيل الدواء للقسم"], ["Other", "أخرى"]], "Administering": [["Wrong Patient", "إعطاء الدواء للمريض الخطأ"], ["Wrong Medication", "إعطاء دواء خاطئ"], ["Wrong Dose", "إعطاء جرعة زائدة أو ناقصة"], ["Wrong Time", "إعطاء الدواء في توقيت خاطئ"], ["Wrong Route", "الإعطاء بطريقة خاطئة، مثل وريدي بدل عضلي"], ["Omission Error", "نسيان أو إغفال إعطاء الجرعة"], ["Wrong IV Rate", "ضبط سرعة مضخة المحاليل الوريدية بشكل خاطئ"], ["Documentation Error", "عدم توثيق إعطاء الدواء في الملف"], ["Other", "أخرى"]], "Monitoring / Reporting": [["Failure to Order/Review Labs", "عدم طلب أو مراجعة التحاليل المخبرية اللازمة"], ["Delayed ADR Recognition", "التأخر في رصد الأعراض الجانبية أو التسمم الدوائي"], ["Failure to Act on Results", "عدم إيقاف أو تعديل الدواء رغم ظهور نتائج حرجة"], ["Failure to Report Error / Near Miss", "عدم الإبلاغ عن خطأ دوائي أو خطأ وشيك"], ["Other", "أخرى"]]},   // per stage: [English, Arabic]
   ACTIONS: ['Notify physician / Corrected', 'Staff awareness', 'Medication area arrangement', 'Near miss intercepted', 'Other'],
@@ -41,7 +42,7 @@ function merConfig() {
   const u = ss.getSheetByName('Units');
   if (u && u.getLastRow() > 1) u.getRange(2, 1, u.getLastRow() - 1, 1).getValues().forEach(function (r) { const x = String(r[0]).trim(); if (x && units.indexOf(x) === -1) units.push(x); });
   const seen = {};
-  return { ready: true, units: units, ages: MER.AGES, stages: Object.keys(MER.STAGES), specialties: MER.SPECIALTIES, errors: MER.ERRORS, actions: MER.ACTIONS,
+  return { ready: true, units: units, ages: MER.AGES, stages: Object.keys(MER.STAGES), specialties: MER.SPECIALTIES, errors: MER.ERRORS, actions: MER.ACTIONS, detectors: MER.DETECTORS,
     drugs: drugs.filter(function (d) { const k = d.n.toUpperCase(); if (seen[k]) return false; seen[k] = 1; return true; }).sort(function (a, b) { return a.n < b.n ? -1 : 1; }) };
 }
 
@@ -86,6 +87,7 @@ function merSubmit(p) {
   need('gender', ['Male', 'Female'].indexOf(p.gender) > -1);
   need('age', MER.AGES.indexOf(p.age) > -1);
   need('stage', !!MER.STAGES[p.stage]);
+  need('detected', MER.DETECTORS.indexOf(p.detected) > -1);
   need('medication', merTxt_(p.medication, 120).length > 1);
   need('error', errs2.length > 0);
   need('errOther', errs2.indexOf('Other') === -1 || errOther.length > 1);
@@ -108,7 +110,7 @@ function merSubmit(p) {
     const med = merTxt_(p.medication, 120);
     sh.appendRow([ref, now, date, merTxt_(p.location, 60), '', merTxt_(p.name, 80), (roster.filter(function (x) { return x.name === String(p.name || '').trim(); })[0] || {}).specialty || '', merTxt_(p.mrn, 20), p.age,
       p.stage, MER.STAGES[p.stage], med, merTxt_(p.route, 40) || merRoute_(med), p.stage, errs2.map(function (e) { return e === 'Other' ? 'Other: ' + errOther : e; }).join('; '), acts.join(', '), merTxt_(p.other, 200), p.gender,
-      p.gender === 'Female' && /^(Adult|Geriatric)/.test(p.age) && p.pregnant === true ? 'Yes' : '', merTxt_(p.note, 1000)]);
+      p.gender === 'Female' && /^(Adult|Geriatric)/.test(p.age) && p.pregnant === true ? 'Yes' : '', merTxt_(p.note, 1000), p.detected]);
     const res = { ok: true, ref: ref };
     if (sub) cache.put('mer.sub.' + sub, JSON.stringify(res), 21600);
     return res;
