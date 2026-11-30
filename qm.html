@@ -58,8 +58,11 @@
   <div class="msg" id="msg" hidden></div>
   <div id="app"><div class="loading">جاري التحميل · Loading…</div></div>
 </div>
+<script type="application/json" id="boot"><?!= boot ?></script>
 <script>
 (function(){
+  var BOOT=null;try{BOOT=JSON.parse(document.getElementById('boot').textContent);}catch(e){}
+  function staffFor(u,ok,fail){if(BOOT&&BOOT.s){ok(BOOT.s[String(u).toLowerCase()]||[]);return;}google.script.run.withSuccessHandler(ok).withFailureHandler(fail).merUnitStaff(u);}
   var ROSTER=[],C=null,S={age:'',stage:'',gender:'',det:''},SUB=null,BUSY=false,T0=Date.now(),ROUTE='';
   function $(id){return document.getElementById(id);}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -110,13 +113,13 @@
     $('loc').addEventListener('change',function(){var u=this.value,nm=$('nm');ROSTER=[];
       if(!u){nm.outerHTML='<select id="nm" disabled><option value="">يُختار القسم أولاً · Select the unit first</option></select>';$('nmh').textContent='';return;}
       nm.outerHTML='<select id="nm" disabled><option value="">…</option></select>';
-      google.script.run.withSuccessHandler(function(list){if($('loc').value!==u)return;ROSTER=list||[];var cur=$('nm');
+      staffFor(u,function(list){if($('loc').value!==u)return;ROSTER=list||[];var cur=$('nm');
         if(ROSTER.length){cur.outerHTML='<select id="nm"><option value="">—</option>'+ROSTER.map(function(x){return '<option value="'+esc(x.name)+'">'+esc(x.name)+'</option>';}).join('')+'</select>';$('nmh').textContent='';}
         else{cur.outerHTML='<input id="nm" maxlength="80" autocomplete="off">';$('nmh').textContent='لا توجد قائمة موظفين لهذا القسم، يُكتب الاسم يدويًا · No staff list for this unit; the name is entered manually';}
         var n=$('nm');n.addEventListener('change',function(){n.classList.remove('bad');var r=ROSTER.filter(function(x){return x.name===n.value;})[0];
           if(r&&r.specialty&&C.specialties.indexOf(r.specialty)>-1){$('sp').value=r.specialty;}else $('sp').value='';});
-        n.addEventListener('input',function(){n.classList.remove('bad');SUB=null;});})
-        .withFailureHandler(function(){$('nm').outerHTML='<input id="nm" maxlength="80" autocomplete="off">';}).merUnitStaff(u);});
+        n.addEventListener('input',function(){n.classList.remove('bad');SUB=null;});}
+        ,function(){$('nm').outerHTML='<input id="nm" maxlength="80" autocomplete="off">';});});
     $('mrn').addEventListener('input',function(){this.value=this.value.replace(/[^A-Za-z0-9-]/g,'');});
     document.querySelectorAll('#g-act input').forEach(function(c){c.onchange=function(){SUB=null;$('g-act').classList.remove('bad');$('othw').hidden=!document.querySelector('#g-act input[value="Other"]').checked;};});
     var med=$('med'),sg=$('sg'),list=[],ix=-1;
@@ -153,7 +156,7 @@
         msg(/TOO_MANY/.test(m)?'عدد كبير من البلاغات خلال وقت قصير، يُرجى المحاولة بعد دقائق · Too many reports in a short time; please try again in a few minutes':/QUALITY_SHEET/.test(m)?'النموذج غير مفعّل، يُرجى إبلاغ قسم الجودة · Form not active; please inform the Quality Department':'لم يُرسل البلاغ، يُرجى التحقق من الاتصال والمحاولة مرة أخرى · Report not sent; please check the connection and try again',false);})
       .merSubmit(p);
   }
-  google.script.run.withSuccessHandler(function(c){C=c;render();}).withFailureHandler(function(){$('app').innerHTML='<div class="msg bad">تعذّر التحميل، يُرجى إعادة المحاولة · Could not load; please try again</div>';}).merConfig();
+  if(BOOT&&BOOT.c){C=BOOT.c;render();} else google.script.run.withSuccessHandler(function(c){C=c;render();}).withFailureHandler(function(){$('app').innerHTML='<div class="msg bad">تعذّر التحميل، يُرجى إعادة المحاولة · Could not load; please try again</div>';}).merConfig();
 })();
 </script>
 </body>

@@ -133,10 +133,29 @@ function doGet() {
   try { if (!CacheService.getScriptCache().get('formLinkSaved')) { saveFormLink_(); CacheService.getScriptCache().put('formLinkSaved', '1', 21600); } } catch (e) {}
   // the form page may have been saved under any of these names
   let page = null;
-  ['MedError', 'QualityApp_MedError', 'QualityApp MedError', 'QualityApp_MedError.html'].some(function (n) { try { page = HtmlService.createHtmlOutputFromFile(n); return true; } catch (e) { return false; } });
+  ['MedError', 'QualityApp_MedError', 'QualityApp MedError', 'QualityApp_MedError.html'].some(function (n) { try { const t = HtmlService.createTemplateFromFile(n); t.boot = merBoot_(); page = t.evaluate(); return true; } catch (e) { return false; } });
   if (!page) return HtmlService.createHtmlOutput('<p style="font-family:Arial;padding:30px">Form page file is missing — add an HTML file named MedError.</p>');
   return page.setTitle('Medication Safety Report · بلاغ خطأ دوائي')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+
+/** Everything the form needs, embedded in the page (no extra round trips) and cached for 10 minutes. */
+function merBoot_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('mer.boot');
+  if (hit) return hit;
+  const staff = {};
+  try {
+    const s = merQualSheet_().getSheetByName(MER.STAFF_TAB);
+    if (s && s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, 4).getValues().forEach(function (r) {
+      const name = String(r[1]).trim(); if (!name) return;
+      String(r[2]).split(/[,،]/).map(function (x) { return x.trim().toLowerCase(); }).filter(String).forEach(function (u) {
+        const l = staff[u] || (staff[u] = []); if (!l.some(function (x) { return x.name === name; })) l.push({ name: name, specialty: String(r[3]).trim() }); });
+    });
+    Object.keys(staff).forEach(function (u) { staff[u].sort(function (a, b) { return a.name.localeCompare(b.name); }); });
+  } catch (e) {}
+  const out = JSON.stringify({ c: merConfig(), s: staff }).replace(/</g, '\\u003c');
+  try { if (out.length < 95000) cache.put('mer.boot', out, 600); } catch (e) {}
+  return out;
 }
 
 function onOpen() {
