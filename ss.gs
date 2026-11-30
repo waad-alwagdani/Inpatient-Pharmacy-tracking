@@ -14,7 +14,7 @@ const SUPA = {
 
 function supaCfg_() {
   const p = PropertiesService.getScriptProperties();
-  const url = String(p.getProperty('SUPABASE_URL') || '').replace(/\/+$/, ''), key = String(p.getProperty('SUPABASE_SERVICE_KEY') || '');
+  const url = String(p.getProperty('SUPABASE_URL') || 'https://igsmbbztuozbsirpuvlk.supabase.co').replace(/\/+$/, ''), key = String(p.getProperty('SUPABASE_SERVICE_KEY') || '').trim();
   if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) || key.length < 40) throw new Error('Supabase is not configured: add SUPABASE_URL and SUPABASE_SERVICE_KEY in Script Properties.');
   return { url: url, key: key };
 }
@@ -23,7 +23,7 @@ function supaReq_(method, path, body, prefer) {
   const c = supaCfg_();
   const r = UrlFetchApp.fetch(c.url + '/rest/v1/' + path, {
     method: method, muteHttpExceptions: true, contentType: 'application/json',
-    headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, Prefer: prefer || 'return=minimal' },
+    headers: /^sb_/.test(c.key) ? { apikey: c.key, Prefer: prefer || 'return=minimal' } : { apikey: c.key, Authorization: 'Bearer ' + c.key, Prefer: prefer || 'return=minimal' },
     payload: body === undefined ? undefined : JSON.stringify(body)
   });
   const code = r.getResponseCode(), txt = r.getContentText();
@@ -68,4 +68,35 @@ function supaImportAll() {
 
   const msg = 'Imported to Supabase: ' + items.length + ' items, ' + emps.length + ' employees, ' + deps.length + ' departments.';
   Logger.log(msg); return msg;
+}
+
+/** Supabase → Sheets: out-of-stock reports sent from the item page land in «N/A» (valid) or «N/A Spam» (name not in Employees). */
+function supaPullOOS_() {
+  const rows = supaReq_('get', 'oos_reports?synced=eq.false&order=id.asc&limit=200&select=id,created_at,serial,reporter_name,valid,note', undefined, 'return=representation') || [];
+  if (!rows.length) return 0;
+  const ss = SpreadsheetApp.getActive(), items = {};
+  SUPA.ITEM_SHEETS.forEach(function (d) {
+    const sh = ss.getSheetByName(d.name); if (!sh || sh.getLastRow() < 2) return;
+    sh.getRange(2, 1, sh.getLastRow() - 1, 4).getDisplayValues().forEach(function (r) { const no = String(r[0]).trim(); if (no && !items[no]) items[no] = { no: no, name: String(r[1]).trim(), strength: dash_(r[3]), group: d.group }; });
+  });
+  rows.forEach(function (r) {
+    const it = items[r.serial] || { no: r.serial, name: '', strength: '', group: 'other' };
+    if (r.valid) logOOS_(it, r.reporter_name, '', r.note);
+    else logOOSSpam_(it, r.reporter_name, '', r.note, 'not_in_roster');
+    supaReq_('patch', 'oos_reports?id=eq.' + r.id, { synced: true });
+  });
+  return rows.length;
+}
+
+/** Every 5 minutes: the sheets stay the working copy and the item page stays current. */
+function supaSyncTick() {
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return;
+  try { supaPullOOS_(); supaImportAll(); } finally { lock.releaseLock(); }
+}
+
+/** Run once: installs the 5-minute sync. */
+function supaInstallTriggers() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'supaSyncTick') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('supaSyncTick').timeBased().everyMinutes(5).create();
+  return 'Sync every 5 minutes installed.';
 }
