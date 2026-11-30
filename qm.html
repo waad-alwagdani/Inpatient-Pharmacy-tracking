@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Medication Safety Report · بلاغ خطأ دوائي</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+  html{background:linear-gradient(135deg,#fbfaf8 0%,#f6f5f2 55%,#f1efeb 100%) fixed}
+  :root{--ink:#1c1c1c;--muted:#6b6862;--panel:#fdfdfb;--line:#e7e4de;--acc:#1c1c1c;--red:#a3231b;--red-t:#f8e9e8;--green:#276b3e;--green-t:#e6f1ea}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:"IBM Plex Sans","IBM Plex Sans Arabic",Arial,sans-serif;font-size:15px;-webkit-text-size-adjust:100%}
+  .wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(28px + env(safe-area-inset-bottom))}
+  header{background:var(--acc);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  header b{font-size:18px;display:block}header small{opacity:.8;font-size:12.5px}
+  .jc{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 10px;font-size:12px;white-space:nowrap}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{margin:0 0 12px;font-size:15px;display:flex;justify-content:space-between;gap:10px}
+  .card h2 .en{direction:ltr;color:var(--muted);font-weight:600;font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+  label.f{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+  label.f i{color:var(--red);font-style:normal}
+  input,select{width:100%;height:46px;padding:0 12px;font:inherit;font-size:15px;border:1.5px solid #e2dfd9;border-radius:10px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:none;border-color:var(--acc)}
+  .bad{border-color:var(--red)!important;background:var(--red-t)!important}
+  .ltr{direction:ltr;text-align:left}
+  .pills{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{min-height:42px;padding:6px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:start;line-height:1.25}
+  .pill small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+  .pill[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}.pill[aria-pressed="true"] small{color:#d6d3cc}
+  .grp.bad{border-radius:12px;outline:2px solid var(--red);outline-offset:4px;background:transparent!important}
+  .sugg{position:absolute;inset-inline:0;top:100%;margin-top:4px;background:#fff;border:1px solid #e2dfd9;border-radius:10px;max-height:260px;overflow:auto;z-index:10;box-shadow:0 10px 24px -12px rgba(0,0,0,.35)}
+  .sugg div{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;direction:ltr;text-align:left;font-size:13.5px}
+  .sugg div:hover,.sugg div.on{background:#f2f1ed}
+  .route{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:var(--muted);background:#f2f1ed;border-radius:999px;padding:2px 10px}
+  .chk{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;font-weight:600;font-size:13.5px;cursor:pointer}
+  .chk input{width:18px;height:18px}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.acts{grid-template-columns:1fr}}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .go{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+  .go:disabled{opacity:.6}
+  .clr{min-height:54px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font:inherit;font-weight:600;cursor:pointer;flex:0 0 130px}
+  .msg{border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+  .msg.ok{background:var(--green-t);color:var(--green)}.msg.bad{background:var(--red-t);color:var(--red)}
+  .msg small{display:block;font-weight:500;margin-top:3px}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .loading{text-align:center;color:var(--muted);padding:40px 0}
+  .tm{font-family:ui-monospace,monospace}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header><div><b>بلاغ خطأ دوائي · Medication Safety Report</b><small>غير عقابي · ثقافة عادلة · Non-punitive · Just Culture</small></div><span class="jc">Just Culture</span></header>
+  <div class="msg" id="msg" hidden></div>
+  <div id="app"><div class="loading">جاري التحميل · Loading…</div></div>
+</div>
+<script>
+(function(){
+  var ROSTER=[],C=null,S={age:'',stage:'',gender:''},SUB=null,BUSY=false,T0=Date.now(),ROUTE='';
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+  var STAGE_AR={'Ordering / Prescribing':['١. وصف الدواء',''],'Transcribing / Verifying':['٢. مراجعة الوصفة واعتمادها / التدوين',''],'Dispensing / Delivering':['٣. تحضير الدواء وصرفه',''],'Administering':['٤. إعطاء الدواء للمريض',''],'Monitoring / Reporting':['٥. المتابعة والرصد / الإبلاغ','']};
+  var ACT_AR={'Notify physician / Corrected':'إبلاغ الطبيب / تم التصحيح','Staff awareness':'توعية الموظفين','Medication area arrangement':'ترتيب منطقة الأدوية','Near miss intercepted':'خطأ وشيك تم اعتراضه','Other':'أخرى'};
+  var SPEC_AR={Physician:'طبيب',Nurse:'تمريض',Pharmacist:'صيدلي','Pharmacy technician':'فني صيدلية',Other:'أخرى'};
+  function pills(name,list,cur){return '<div class="pills grp" id="g-'+name+'">'+list.map(function(o){return '<button type="button" class="pill" data-g="'+name+'" data-v="'+esc(o[0])+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>';}
+  function render(){
+    if(!C.ready){$('app').innerHTML='<div class="msg bad">النموذج غير مفعّل بعد، يُرجى إبلاغ قسم الجودة · Form not activated yet; please inform the Quality Department</div>';return;}
+    var R='<i style="color:var(--red);font-style:normal">*</i>';
+    var h='<div class="card"><h2><span>١. بيانات المُبلِّغ</span><span class="en">Reporter</span></h2><div class="grid">'+
+      '<div><label class="f">القسم · Unit <i>*</i></label><select id="loc"><option value="">—</option>'+C.units.map(function(u){return '<option>'+esc(u)+'</option>';}).join('')+'</select></div>'+
+      '<div><label class="f">اسم المُبلِّغ · Reporter name <i>*</i></label><select id="nm" disabled><option value="">يُختار القسم أولاً · Select the unit first</option></select><div class="hint" id="nmh"></div></div>'+
+      '</div><input type="hidden" id="sp" value=""></div>';
+    h+='<div class="card"><h2><span>٢. سياق الخطأ الدوائي</span><span class="en">Medication error context</span></h2><div class="grid">'+
+      '<div><label class="f">تاريخ الحادثة · Incident date <i>*</i></label><input type="date" id="date" max="'+today()+'" value="'+today()+'"></div>'+
+      '<div><label class="f">رقم الملف الطبي للمريض · Patient MRN <i>*</i></label><input id="mrn" class="ltr" inputmode="numeric" maxlength="20" autocomplete="off"></div>'+
+      '</div><label class="f" style="margin-top:12px">جنس المريض · Patient gender <i>*</i></label>'+pills('gender',[['Male','ذكر<small dir="ltr">Male</small>'],['Female','أنثى<small dir="ltr">Female</small>']],S.gender)+
+      '<label class="f" style="margin-top:12px">الفئة العمرية · Age group <i>*</i></label>'+
+      pills('age',C.ages.map(function(a){var p=a.split(' ');return [a,esc(p[0])+'<small dir="ltr">'+esc(p.slice(1).join(' '))+'</small>'];}),S.age)+
+      '<label class="chk" id="pregw" hidden style="margin-top:10px"><input type="checkbox" id="preg"> المريضة حامل · Patient is pregnant</label>'+
+      '<label class="f" style="margin-top:14px">المرحلة التي وقع فيها الخطأ · Stage where the error occurred <i>*</i></label>'+
+      pills('stage',C.stages.map(function(s){return [s,esc(STAGE_AR[s][0])+'<small dir="ltr">'+esc(s)+'</small>'];}),S.stage)+
+      '<label class="f" style="margin-top:14px">الصنف الدوائي (مع الشكل الصيدلاني) · Medication <i>*</i></label><div style="position:relative"><input id="med" class="ltr" maxlength="120" autocomplete="off" spellcheck="false"><div class="sugg" id="sg" hidden></div></div><span class="route" id="rt" hidden></span>'+
+      '<div id="subw"></div></div>';
+    h+='<div class="card"><h2><span>٣. الإجراء المتخذ '+R+'</span><span class="en">Action taken</span></h2><div class="acts grp" id="g-act">'+
+      C.actions.map(function(a){return '<label class="chk"><input type="checkbox" value="'+esc(a)+'">'+esc(ACT_AR[a]||a)+' · <span class="ltr" style="font-weight:500;color:var(--muted)">'+esc(a)+'</span></label>';}).join('')+'</div>'+
+      '<div id="othw" hidden style="margin-top:10px"><label class="f">وصف الإجراء الآخر · Other action <i>*</i></label><input id="oth" maxlength="200"></div></div>'+
+      '<div class="card"><label class="f">ملاحظات (اختياري) · Notes (optional)</label><textarea id="note" rows="3" maxlength="1000" style="width:100%;padding:10px 12px;font:inherit;font-size:15px;border:1.5px solid #e2dfd9;border-radius:10px;background:#fff;resize:vertical"></textarea></div>'+
+      '<div class="row"><button type="button" class="clr" id="clr">مسح · Clear</button><button type="button" class="go" id="go">إرسال البلاغ · Submit report</button></div>';
+    $('app').innerHTML=h;bind();sub();preg();
+  }
+  function preg(){var w=$('pregw');if(!w)return;var on=S.gender==='Female'&&/^(Adult|Geriatric)/.test(S.age);w.hidden=!on;if(!on)$('preg').checked=false;}
+  function sub(){var w=$('subw'),t=C.errors[S.stage];
+    w.innerHTML=t?'<label class="f" style="margin-top:14px">نوع الخطأ (يمكن اختيار أكثر من نوع) · Error type (one or more) <i>*</i></label><div class="acts grp" id="g-err">'+
+      t.map(function(x){return '<label class="chk"><input type="checkbox" value="'+esc(x[0])+'"><span>'+esc(x[1])+'<small style="display:block;font-weight:500;color:var(--muted)" dir="ltr">'+esc(x[0])+'</small></span></label>';}).join('')+'</div>'+
+      '<div id="eothw" hidden style="margin-top:10px"><label class="f">وصف الخطأ الآخر · Other error <i>*</i></label><input id="eoth" maxlength="200"></div>':'';
+    w.querySelectorAll('#g-err input').forEach(function(c){c.onchange=function(){SUB=null;$('g-err').classList.remove('bad');$('eothw').hidden=!w.querySelector('#g-err input[value="Other"]').checked;};});
+    var eo=$('eoth');if(eo)eo.addEventListener('input',function(){eo.classList.remove('bad');SUB=null;});}
+  function pb(b){b.onclick=function(){S[b.dataset.g]=b.dataset.v;SUB=null;if(b.dataset.g==='stage'){sub();}preg();
+    document.querySelectorAll('[data-g="'+b.dataset.g+'"]').forEach(function(x){x.setAttribute('aria-pressed',x===b);});var g=$('g-'+b.dataset.g);if(g)g.classList.remove('bad');};}
+  function bind(){
+    document.querySelectorAll('.pill').forEach(pb);
+    ['date','loc','mrn','oth'].forEach(function(i){var e=$(i);if(e)e.addEventListener('input',function(){e.classList.remove('bad');SUB=null;});e.addEventListener('change',function(){e.classList.remove('bad');});});
+    $('loc').addEventListener('change',function(){var u=this.value,nm=$('nm');ROSTER=[];
+      if(!u){nm.outerHTML='<select id="nm" disabled><option value="">يُختار القسم أولاً · Select the unit first</option></select>';$('nmh').textContent='';return;}
+      nm.outerHTML='<select id="nm" disabled><option value="">…</option></select>';
+      google.script.run.withSuccessHandler(function(list){if($('loc').value!==u)return;ROSTER=list||[];var cur=$('nm');
+        if(ROSTER.length){cur.outerHTML='<select id="nm"><option value="">—</option>'+ROSTER.map(function(x){return '<option value="'+esc(x.name)+'">'+esc(x.name)+'</option>';}).join('')+'</select>';$('nmh').textContent='';}
+        else{cur.outerHTML='<input id="nm" maxlength="80" autocomplete="off">';$('nmh').textContent='لا توجد قائمة موظفين لهذا القسم، يُكتب الاسم يدويًا · No staff list for this unit; the name is entered manually';}
+        var n=$('nm');n.addEventListener('change',function(){n.classList.remove('bad');var r=ROSTER.filter(function(x){return x.name===n.value;})[0];
+          if(r&&r.specialty&&C.specialties.indexOf(r.specialty)>-1){$('sp').value=r.specialty;}else $('sp').value='';});
+        n.addEventListener('input',function(){n.classList.remove('bad');SUB=null;});})
+        .withFailureHandler(function(){$('nm').outerHTML='<input id="nm" maxlength="80" autocomplete="off">';}).merUnitStaff(u);});
+    $('mrn').addEventListener('input',function(){this.value=this.value.replace(/[^A-Za-z0-9-]/g,'');});
+    document.querySelectorAll('#g-act input').forEach(function(c){c.onchange=function(){SUB=null;$('g-act').classList.remove('bad');$('othw').hidden=!document.querySelector('#g-act input[value="Other"]').checked;};});
+    var med=$('med'),sg=$('sg'),list=[],ix=-1;
+    function show(){var q=med.value.trim().toUpperCase();ix=-1;ROUTE='';$('rt').hidden=true;
+      list=q.length<2?[]:C.drugs.filter(function(d){return d.n.toUpperCase().indexOf(q)===0;}).concat(C.drugs.filter(function(d){return d.n.toUpperCase().indexOf(q)>0;})).slice(0,10);
+      if(!list.length){sg.hidden=true;return;}
+      sg.innerHTML=list.map(function(d,i){return '<div data-i="'+i+'">'+esc(d.n)+'</div>';}).join('');sg.hidden=false;
+      sg.querySelectorAll('div').forEach(function(el){el.onmousedown=function(e){e.preventDefault();pick(list[+el.dataset.i]);};});}
+    function pick(d){med.value=d.n;ROUTE=d.r;$('rt').textContent='طريقة الإعطاء (تلقائي) · Route: '+d.r;$('rt').hidden=false;sg.hidden=true;med.classList.remove('bad');}
+    med.addEventListener('input',function(){SUB=null;med.classList.remove('bad');show();});
+    med.addEventListener('blur',function(){setTimeout(function(){sg.hidden=true;},150);});
+    med.addEventListener('keydown',function(e){if(sg.hidden)return;if(e.key==='ArrowDown')ix=Math.min(ix+1,list.length-1);else if(e.key==='ArrowUp')ix=Math.max(ix-1,0);
+      else if(e.key==='Enter'){e.preventDefault();pick(list[Math.max(ix,0)]);return;}else return;sg.querySelectorAll('div').forEach(function(el,i){el.classList.toggle('on',i===ix);});});
+    $('go').onclick=send;$('clr').onclick=function(){S={age:'',stage:'',gender:''};SUB=null;T0=Date.now();ROUTE='';$('msg').hidden=true;render();window.scrollTo(0,0);};
+  }
+  function msg(h,ok){var m=$('msg');m.className='msg '+(ok?'ok':'bad');m.innerHTML=h;m.hidden=false;window.scrollTo(0,0);}
+  function mark(ids){ids.forEach(function(k){var map={incidentDate:'date',location:'loc',mrn:'mrn',name:'nm',specialty:'sp',medication:'med',other:'oth',age:'g-age',gender:'g-gender',stage:'g-stage',error:'g-err',errOther:'eoth',actions:'g-act'};var e=$(map[k]);if(e)e.classList.add('bad');});
+    var f=document.querySelector('.bad');if(f)f.scrollIntoView({block:'center',behavior:'smooth'});}
+  function send(){
+    if(BUSY)return;$('msg').hidden=true;
+    var acts=[].slice.call(document.querySelectorAll('#g-act input:checked')).map(function(c){return c.value;});
+    var p={incidentDate:$('date').value,location:$('loc').value,mrn:$('mrn').value.trim(),name:$('nm').value.trim(),specialty:$('sp').value,gender:S.gender,pregnant:!!($('preg')&&$('preg').checked),note:$('note').value.trim(),
+      age:S.age,stage:S.stage,medication:$('med').value.trim(),route:ROUTE,errors:[].slice.call(document.querySelectorAll('#g-err input:checked')).map(function(c){return c.value;}),errOther:$('eoth')?$('eoth').value.trim():'',actions:acts,other:$('oth')?$('oth').value.trim():''};
+    var bad=[];if(!/^\d{4}-\d{2}-\d{2}$/.test(p.incidentDate)||p.incidentDate>today())bad.push('incidentDate');if(!p.location)bad.push('location');if(!/^[A-Za-z0-9-]{3,20}$/.test(p.mrn))bad.push('mrn');
+    if(p.name.length<2)bad.push('name');if(!p.gender)bad.push('gender');if(!p.age)bad.push('age');if(!p.stage)bad.push('stage');
+    if(p.medication.length<2)bad.push('medication');if(!p.stage)bad.push('stage');else if(!p.errors.length)bad.push('error');if(p.errors.indexOf('Other')>-1&&p.errOther.length<2)bad.push('errOther');if(!acts.length)bad.push('actions');if(acts.indexOf('Other')>-1&&p.other.length<2)bad.push('other');
+    if(bad.length){mark(bad);msg('يُرجى إكمال الحقول المحددة باللون الأحمر · Please complete the highlighted fields',false);return;}
+    if(!SUB)SUB=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));
+    p.submissionId=SUB;BUSY=true;$('go').disabled=true;$('go').textContent='جاري الإرسال… · Submitting…';
+    google.script.run.withSuccessHandler(function(r){BUSY=false;SUB=null;S={age:'',stage:'',gender:''};ROUTE='';T0=Date.now();render();
+      msg('✓ تم إرسال البلاغ · Report submitted<small class="ltr">Ref '+esc(r.ref)+'</small>',true);})
+      .withFailureHandler(function(e){BUSY=false;$('go').disabled=false;$('go').textContent='إرسال البلاغ · Submit report';var m=String(e&&e.message||'');
+        var v=m.match(/VALIDATION:([a-zA-Z,]+)/);if(v){mark(v[1].split(','));msg('يُرجى مراجعة الحقول المحددة · Please check the highlighted fields',false);return;}
+        msg(/TOO_MANY/.test(m)?'عدد كبير من البلاغات خلال وقت قصير، يُرجى المحاولة بعد دقائق · Too many reports in a short time; please try again in a few minutes':/QUALITY_SHEET/.test(m)?'النموذج غير مفعّل، يُرجى إبلاغ قسم الجودة · Form not active; please inform the Quality Department':'لم يُرسل البلاغ، يُرجى التحقق من الاتصال والمحاولة مرة أخرى · Report not sent; please check the connection and try again',false);})
+      .merSubmit(p);
+  }
+  google.script.run.withSuccessHandler(function(c){C=c;render();}).withFailureHandler(function(){$('app').innerHTML='<div class="msg bad">تعذّر التحميل، يُرجى إعادة المحاولة · Could not load; please try again</div>';}).merConfig();
+})();
+</script>
+</body>
+</html>
