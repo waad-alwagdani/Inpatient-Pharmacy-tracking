@@ -429,9 +429,8 @@ window.google={script:{run:runner(null,null),url:{getLocation:function(cb){cb({p
     if(drug.group==='other' || (oos && !(qn>0))){
       if(!oos) return msg('يلزم تحديد «هل الصنف غير متوفر؟» لإرسال البلاغ',false);
       btn.disabled=true; btn.innerHTML=B('جاري الإرسال…');
-      google.script.run.withSuccessHandler(function(r){done(PAIR(['تم الإبلاغ: ',r.drug,' غير متوفر']));
-        setOos(false);oosGate();})
-        .withFailureHandler(fail).submitOOS({drugNo:drug.no,empName:wn.trim(),dept:dept||'',note:document.getElementById('oosN').value.trim()});
+      sb('rpc/submit_oos',{method:'POST',body:{p_serial:drug.no,p_name:wn.trim(),p_note:document.getElementById('oosN').value.trim()}}).then(function(r){done(PAIR(['تم الإبلاغ: ',r.drug,' غير متوفر']));
+        setOos(false);oosGate();}).catch(function(e){fail(new Error(/FULL_NAME/.test(e.message)?'يُكتب الاسم الكامل (الاسم الأول واسم العائلة)':/TOO_MANY/.test(e.message)?'تم الإبلاغ عن هذا الصنف مؤخراً':'يُرجى المحاولة مرة أخرى'));});
       return;
     }
     var qty=parseInt(document.getElementById('qty').value,10);
@@ -475,19 +474,23 @@ window.google={script:{run:runner(null,null),url:{getLocation:function(cb){cb({p
     google.script.run.withSuccessHandler(function(u){ SIGNED={token:tk,displayName:u.displayName}; cb(); })
       .withFailureHandler(function(){ cb(); }).authWhoAmI(tk);
   }
-  function loadData(param){ checkSigned(function(){ loadData2(param); }); }
+  // Item data comes straight from Supabase (fast); a signed-in pharmacist is checked in parallel, never blocking the page.
+  var SB_URL='https://igsmbbztuozbsirpuvlk.supabase.co', SB_KEY='sb_publishable_VgAgofJgfCzVxdZIte9nVA_5HzsGF6U';
+  function sb(path,opt){opt=opt||{};var tries=opt.tries||3;
+    return fetch(SB_URL+'/rest/v1/'+path,{method:opt.method||'GET',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:opt.body?JSON.stringify(opt.body):undefined})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j&&j.message)||('HTTP '+r.status));return j;});})
+      .catch(function(e){if(--tries>0&&!/FULL_NAME|NOT_FOUND|TOO_MANY/.test(e.message))return new Promise(function(ok){setTimeout(ok,600);}).then(function(){opt.tries=tries;return sb(path,opt);});throw e;});}
+  function loadData(param){ checkSigned(function(){}); loadData2(param); }
   function loadData2(param){
-    google.script.run
-      .withSuccessHandler(function(d){
-        DATA=d;
-        if(emp && (d.employees||[]).length){var m=d.employees.filter(function(e){return (emp.id&&e.id===emp.id)||(emp.name&&e.name===emp.name);})[0];
-          emp=m||null; store('udt_emp',emp?JSON.stringify(emp):'');}
-        var p=norm(param||DRUG_PARAM);
-        if(p){drug=d.drugs.filter(function(x){return norm(x.no)===p;})[0]||null;}
-        render();
-      })
-      .withFailureHandler(function(){document.getElementById('app').innerHTML='<div class="msg err" style="display:block">'+B('تعذّر تحميل البيانات')+'</div>';})
-      .getData();
+    var p=norm(param||DRUG_PARAM);
+    Promise.all([p?sb('items?select=*&serial=eq.'+encodeURIComponent(p)):Promise.resolve([]),sb('departments?select=name&order=sort_order.asc')]).then(function(res){
+      var x=res[0][0]||null;
+      DATA={employees:[],departments:res[1].map(function(d){return d.name;}),drugs:[]};
+      drug=x?{no:x.serial,name:x.name,strength:x.strength,form:x.label_form||x.form,group:x.item_group,edu:x.edu,eduAr:x.edu_ar,expiry:x.expiry,
+        lasa:x.lasa,ha:x.high_alert,hd:x.hazardous,avail:x.status==='متوفر'}:null;
+      if(drug) DATA.drugs=[drug];
+      render();
+    }).catch(function(){document.getElementById('app').innerHTML='<div class="msg err" style="display:block">'+B('تعذّر تحميل البيانات')+'</div>';});
   }
   // Read ?drug= straight from the page URL (official Apps Script API), fallback to the server value
   LANG='ar'; applyLang();
