@@ -1089,6 +1089,11 @@ var OosUI = (function () {
       ['N. Spray','Nasal spray'],['Gtt. Ophth.','Eye drops'],['Gtt. Aur.','Ear drops']]],
     ['Other', [['Impl.','Implant'],['Irrig.','Irrigation solution'],['Other','Other']]]
   ];
+  function alertBoxes(cls,r){r=r||{};var A=[['LASA','LASA',r.lasa],['High Alert','High Alert',r.ha],['Hazardous','Hazardous',r.hd]];
+    return '<div style="font-size:12px;font-weight:700">التنبيهات (اختياري)<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-weight:600;direction:ltr;justify-content:flex-end">'+
+      A.map(function(a){return '<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="'+cls+'" value="'+a[0]+'"'+(a[2]?' checked':'')+'>'+a[1]+'</label>';}).join('')+'</div></div>'+
+      '<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;background:#f6f5f2;border-radius:10px;padding:10px"><input type="checkbox" class="'+cls+'-lab">إرسال الصنف إلى أداة الليبلات ليكون جاهزاً للطباعة</label>';}
+  function alertVals(root,cls){return [].map.call(root.querySelectorAll('.'+cls+':checked'),function(i){return i.value;});}
   function formSel(attr,val){val=String(val||'');var has=false,h='<select '+attr+' style="display:block;width:100%!important;max-width:100%;margin-top:4px;direction:ltr"><option value="">—</option>'+FORMS_.map(function(g){return '<optgroup label="'+esc(g[0])+'">'+g[1].map(function(o){if(o[0]===val)has=true;return '<option value="'+esc(o[0])+'"'+(o[0]===val?' selected':'')+'>'+esc(o[0]+' — '+o[1])+'</option>';}).join('')+'</optgroup>';}).join('');
     if(val&&!has)h+='<option value="'+esc(val)+'" selected>'+esc(val)+'</option>';return h+'</select>';}
 
@@ -1127,6 +1132,7 @@ var OosUI = (function () {
         '<label style="font-size:12px;font-weight:700">اسم الصنف *<input type="text" data-en style="direction:ltr;text-align:left;width:100%" value="'+esc(r.name)+'"></label>'+
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><label style="display:block;font-size:12px;font-weight:700">التركيز<input type="text" data-es style="display:block;margin-top:4px;direction:ltr;width:100%" value="'+esc(r.strength)+'"></label>'+
         '<label style="display:block;font-size:12px;font-weight:700">الشكل الدوائي'+formSel('data-ef',r.form)+'</label></div>'+
+        alertBoxes('eal',r)+
         '<div style="font-size:12px;color:#71717a">الرقم التشغيلي #'+esc(no)+' ثابت، والليبل المطبوع يبقى صالحًا ويعرض البيانات الجديدة.</div>'+
         '<div style="display:grid;grid-template-columns:1fr auto auto;gap:6px"><button class="btn" type="button" data-esave>حفظ التعديل</button><button class="btn2" type="button" data-ecancel style="height:46px">إلغاء</button><button class="btn2" type="button" data-edel style="height:46px;color:#b91c1c;border-color:#fecaca">حذف الصنف</button></div></div>';
       box.querySelector('[data-ecancel]').onclick=function(){box.innerHTML='';};
@@ -1140,20 +1146,21 @@ var OosUI = (function () {
         m.querySelector('[data-cdel]').onclick=function(){var b=this;b.disabled=true;
           AuthGate.run('formDeleteItem',no).then(function(){m.remove();F.rows=F.rows.filter(function(x){return x.no!==no;});renderFrm();msg('fmsg','حُذف الصنف #'+no,true);},
             function(e){m.remove();msg('fmsg',errText(e),false);});};};
-      box.querySelector('[data-esave]').onclick=function(){var b=this,it={name:box.querySelector('[data-en]').value.trim(),strength:box.querySelector('[data-es]').value.trim(),form:box.querySelector('[data-ef]').value.trim()};
+      box.querySelector('[data-esave]').onclick=function(){var b=this,it={name:box.querySelector('[data-en]').value.trim(),strength:box.querySelector('[data-es]').value.trim(),form:box.querySelector('[data-ef]').value.trim(),alerts:alertVals(box,'eal'),toLabels:!!box.querySelector('.eal-lab:checked')};
         if(it.name.length<2)return msg('fmsg','اسم الصنف مطلوب',false);
-        b.disabled=true;AuthGate.run('formEditItem',no,it).then(function(){r.name=it.name;r.strength=it.strength;r.form=it.form;renderFrm();msg('fmsg','عُدّل الصنف #'+no,true);},function(e){b.disabled=false;msg('fmsg',errText(e),false);});};};});
+        b.disabled=true;AuthGate.run('formEditItem',no,it).then(function(){r.name=it.name;r.strength=it.strength;r.form=it.form;r.lasa=it.alerts.indexOf('LASA')>-1;r.ha=it.alerts.indexOf('High Alert')>-1;r.hd=it.alerts.indexOf('Hazardous')>-1;renderFrm();msg('fmsg','عُدّل الصنف #'+no+(it.toLabels?' — وأُرسل إلى أداة الليبلات':''),true);},function(e){b.disabled=false;msg('fmsg',errText(e),false);});};};});
     $('fadd').onclick=function(){var p=$('faddp');p.hidden=!p.hidden;if(p.hidden)return;
       p.innerHTML='<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;gap:8px">'+
         '<b>إضافة صنف — يُضاف في نهاية القائمة برقم تشغيلي جديد</b>'+
         '<label style="font-size:12px;font-weight:700">اسم الصنف *<input type="text" id="fnm" style="direction:ltr;text-align:left;width:100%"></label>'+
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="display:block;font-size:12px;font-weight:700">التركيز<input type="text" id="fst" style="display:block;margin-top:4px;direction:ltr;width:100%"></label><label style="font-size:12px;font-weight:700">الشكل الدوائي'+formSel('id="ffm"','')+'</label></div>'+
         '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><label style="font-size:12px">تاريخ الانتهاء ١<input type="month" class="fex"></label><label style="font-size:12px">تاريخ الانتهاء ٢<input type="month" class="fex"></label><label style="font-size:12px">تاريخ الانتهاء ٣<input type="month" class="fex"></label></div>'+
+        alertBoxes('fal')+
         '<button class="btn" id="fgo" type="button">إضافة الصنف</button></div>';
       $('fgo').onclick=function(){var b=this,it={sheet:'Pharmacy Items',name:$('fnm').value.trim(),strength:$('fst').value.trim(),form:$('ffm').value.trim(),
-          exp:[].map.call(document.querySelectorAll('.fex'),function(i){return i.value;}).filter(Boolean)};
+          exp:[].map.call(document.querySelectorAll('.fex'),function(i){return i.value;}).filter(Boolean),alerts:alertVals(p,'fal'),toLabels:!!p.querySelector('.fal-lab:checked')};
         if(it.name.length<2)return msg('fmsg','اسم الصنف مطلوب',false);
-        b.disabled=true;AuthGate.run('formAddItem',it).then(function(r){F=null;FQ=it.name.toLowerCase();renderFrm();setTimeout(function(){msg('fmsg','أُضيف الصنف بالرقم التشغيلي #'+r.no,true);},400);},
+        b.disabled=true;AuthGate.run('formAddItem',it).then(function(r){F=null;FQ=it.name.toLowerCase();renderFrm();setTimeout(function(){msg('fmsg','أُضيف الصنف بالرقم التشغيلي #'+r.no+(it.toLabels?' — وأُرسل إلى أداة الليبلات':''),true);},400);},
           function(e){b.disabled=false;msg('fmsg',errText(e),false);});};};
   }
   function render(){({bal:renderBal,rcv:renderRcv,cnt:renderCnt,exp:renderExp,frm:renderFrm,oos:function(){OosUI.panel($('app'),'inventory');}})[TAB]();}
